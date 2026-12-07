@@ -13,6 +13,9 @@ minor release may change the ABI, and the soname says so ([ADR 0020](docs/adr/00
 ### Changed
 * Every XRADIO image schema version from 0.0.2 is read, where only 0.0.2 was. A version is three numbers, compared number by number. Schema 0.0.3, which XRADIO 1.3.1 writes, opens. Its `VOLTAGE_PATTERN` is not an image and is not listed. A store naming no version, an earlier one, or one that is not three numbers is still refused with `unsupported_schema_version`. A dataset reports the version its store names, so `schema_version` is no longer always `"0.0.2"`. The conformance fixtures are written with XRADIO 1.3.1 ([ADR 0025](docs/adr/0025-every-schema-version-from-0-0-2-is-read.md), [#82](https://github.com/CARTAvis/carta-zarr/issues/82)).
 
+### Fixed
+* A store whose image opens is refused when a check of the whole dataset fails, such as a missing `coordinate_system_info`. When discovery had also diagnosed another variable, such as a complex one, the refusal was reported by that variable's diagnostic, and `Dataset::Open` gave its message. The failed check is now the first diagnostic ([#82](https://github.com/CARTAvis/carta-zarr/issues/82)).
+
 ## [0.4.0]
 
 ### Added

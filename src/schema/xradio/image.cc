@@ -440,6 +440,11 @@ Result<SchemaInspection> InspectImages(const Store& store) {
         }
     }
     if (!report.ok()) {
+        // The failed check is said after what discovery found. It is moved to the front, because a
+        // refusal is reported by its first diagnostic.
+        auto said = report.diagnostics();
+        std::rotate(said.begin(), said.begin() + static_cast<std::ptrdiff_t>(discovery.diagnostics.size()), said.end());
+        report.SetDiagnostics(std::move(said));
         return finish(SchemaMatchKind::invalid);
     }
     return finish(SchemaMatchKind::match);

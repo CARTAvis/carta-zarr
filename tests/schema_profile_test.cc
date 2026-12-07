@@ -1960,6 +1960,37 @@ void TestALaterSchemaVersionThatDoesNotConformSaysItIsUntested() {
                 (refused ? std::string() : refused.error().message));
 }
 
+// A store whose sky opens, beside a variable discovery diagnoses, is refused when it has no coordinate
+// system. The refusal is reported by that reason, not by what discovery found. For a later version
+// than tested, the reason also says so.
+void TestADatasetCheckIsTheReasonBesideWhatDiscoveryFound() {
+    using carta::zarr::internal::ProbeStore;
+    using carta::zarr::internal::RequireOpenableDataset;
+
+    for (const std::string version : {"0.0.2", "0.0.9"}) {
+        auto nodes = Store002();
+        nodes[""] = RootWith(R"("schema_version":")" + version + R"(","data_groups":{"base":{"sky":"SKY"}})", false);
+        nodes["COMPLEX"] = SkyArray("complex64");
+        auto store = Open(nodes);
+        Require(static_cast<bool>(store), "the in-memory store failed to open");
+        const auto probe = ProbeStore(store.value());
+        Require(static_cast<bool>(probe) && probe.value().kind == ProbeKind::invalid_dataset,
+                "a store of schema " + version + " without a coordinate system was not refused");
+        const auto& said = probe.value().diagnostics;
+        Require(HasDiagnostic(said, carta::zarr::DiagnosticCode::unsupported_data_type),
+                "the complex variable was not diagnosed");
+        Require(said.front().message.find("coordinate_system_info") != std::string::npos,
+                "a store of schema " + version +
+                    " was not refused for its coordinate system first: " + said.front().message);
+        const bool later = version != "0.0.2";
+        Require((said.front().message.find("later than 0.0.3") != std::string::npos) == later,
+                "the reason for refusing a store of schema " + version + " said the wrong thing about its version");
+        const auto openable = RequireOpenableDataset(probe.value(), "/tmp/store");
+        Require(!openable && openable.error().message.find("coordinate_system_info") != std::string::npos,
+                "Dataset::Open did not report the coordinate system as the reason");
+    }
+}
+
 // XRADIO 1.2.5 and 1.3.0 keep an integer FITS image's type, BITPIX 16 as int16, and write it as it
 // is, although schema 0.0.2 allows float32 and float64. What XRADIO's own conversion wrote opens.
 void TestAnIntegerSkyImageXradioWroteOpens() {
@@ -2261,6 +2292,7 @@ int main() {
         TestASchema003StoreWithAVoltagePatternOpens();
         TestALaterSchemaVersionIsReadAndSaidToBeUntested();
         TestALaterSchemaVersionThatDoesNotConformSaysItIsUntested();
+        TestADatasetCheckIsTheReasonBesideWhatDiscoveryFound();
         TestAnIntegerSkyImageXradioWroteOpens();
         TestAnotherDatasetNamingAVersionIsNotAnImage();
         TestAnImagesPartAndWhereItIsListed();

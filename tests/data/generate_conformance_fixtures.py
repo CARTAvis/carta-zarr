@@ -2,7 +2,7 @@
 # /// script
 # requires-python = ">=3.12,<3.13"
 # dependencies = [
-#   "xradio[zarr,casacore]==1.3.0",
+#   "xradio[zarr,casacore]==1.3.1",
 #   "casatools==6.7.6.14",
 #   "casaconfig",
 #   "astropy==7.1.0",
@@ -23,8 +23,8 @@ to `xradio.image.open_image()` / `write_image()`, so the result is whatever the 
 actually produces. Regenerate it when the pinned XRADIO version is bumped, and let the conformance
 test report which of our assumptions the new version broke.
 
-XRADIO 1.3.0 writes image schema 0.0.2, the only schema carta-zarr reads. It is the release after
-1.2.5, and it writes the same fixtures apart from the compressor.
+XRADIO 1.3.1 writes image schema 0.0.3, the latest schema carta-zarr is tested with. Its readers turn a
+decreasing frequency axis around. The cube here has an increasing one, so its channels keep their order.
 
 XRADIO's FITS reader needs a CTYPE on every axis and refuses an axis type it does not support. The
 header written here also carries DATE-OBS; without it or MJD-OBS, the time is MJD 0.
@@ -45,13 +45,13 @@ from astropy.io import fits
 OUTPUT_DIR = Path(__file__).parent / "images" / "zarr" / "xradio"
 FIXTURE_NAME = "conformance"
 FLAGGED_FIXTURE_NAME = "conformance_flagged"
-# One channel, as a continuum image has, and an image of something other than intensity: XRADIO 1.3.0
+# One channel, as a continuum image has, and an image of something other than intensity: XRADIO 1.3.1
 # writes the channel's width and the BTYPE, and these are the only two things carta-zarr reads that
 # the cube above cannot show.
 CONTINUUM_FIXTURE_NAME = "conformance_continuum"
 CONTINUUM_BTYPE = "Spectral index"
 # The same cube with a pointing center apart from its reference direction, and FITS cards XRADIO
-# carries along uninterpreted, one of each kind of value it keeps: XRADIO 1.3.0 writes the first as
+# carries along uninterpreted, one of each kind of value it keeps: XRADIO 1.3.1 writes the first as
 # the image's `pointing_center` and the rest, lower-cased, as its `user`. The cube above has neither,
 # so its pointing center is its reference direction and its `user` is empty.
 KEYWORDS_FIXTURE_NAME = "conformance_keywords"
@@ -65,14 +65,14 @@ KEYWORD_CARDS = {
 }
 
 # The same cube with an optical velocity convention. VELREF 2 is optical in the AIPS convention, and
-# XRADIO 1.3.0 writes it as the `doppler_type` "z" of the `velocity` coordinate. The cube above has no
+# XRADIO 1.3.1 writes it as the `doppler_type` "z" of the `velocity` coordinate. The cube above has no
 # VELREF, which XRADIO reads as radio.
 OPTICAL_FIXTURE_NAME = "conformance_optical"
 OPTICAL_CARDS = {"VELREF": 2}
 
 # The amplitude of the cube's Fourier transform, a real image of the aperture plane as CASA's
 # `ia.fft` makes one (UVamp in CARTA's test images is another), with a mask over a few known pixels.
-# XRADIO 1.3.0 writes it as APERTURE on (u, v) in wavelengths, its mask as FLAG_APERTURE that no data
+# XRADIO 1.3.1 writes it as APERTURE on (u, v) in wavelengths, its mask as FLAG_APERTURE that no data
 # group names, and no coordinate_system_info.
 APERTURE_FIXTURE_NAME = "conformance_aperture"
 APERTURE_MASKED_PIXELS = [(0, 0, 0, 0), (2, 1, 1, 1)]

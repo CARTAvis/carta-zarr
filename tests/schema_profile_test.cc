@@ -1828,13 +1828,13 @@ void TestAnUnreportableUserKeywordDoesNotCloseTheImage() {
             "the dictionary was left out without a diagnostic");
 }
 
-// Another version is refused as that, ahead of anything else wrong with the store, with an
-// error a consumer can tell from a broken file: a newer build may open it.
+// A version before 0.0.2, or one that is not three numbers, is refused as that, ahead of anything else
+// wrong with the store, with an error a consumer can tell from a broken file.
 void TestAnUnreadSchemaVersionIsRefused() {
     using carta::zarr::internal::ProbeStore;
     using carta::zarr::internal::RequireOpenableDataset;
 
-    for (const std::string version : {R"("0.0.1")", R"("0.0.3")", "2"}) {
+    for (const std::string version : {R"("0.0.1")", R"("0.1")", R"("0.0.3.dev1")", R"("0.0.-3")", R"("v0.0.3")", "2"}) {
         auto nodes = Store002();
         nodes[""] = RootWith(R"("schema_version":)" + version + R"(,"data_groups":{"base":{"sky":"SKY"}})");
         auto store = Open(nodes);
@@ -1844,6 +1844,8 @@ void TestAnUnreadSchemaVersionIsRefused() {
                 "schema version " + version + " was not refused");
         Require(probe.value().diagnostics.front().code == carta::zarr::DiagnosticCode::unsupported_schema_version,
                 "the refusal of schema version " + version + " did not say it was the version");
+        Require(probe.value().diagnostics.front().message.find("0.0.2 and later") != std::string::npos,
+                "the refusal of schema version " + version + " did not say which versions are read");
         const auto openable = RequireOpenableDataset(probe.value(), "/tmp/store");
         Require(!openable && openable.error().code == ErrorCode::unsupported_schema_version,
                 "schema version " + version + " was not refused as unsupported_schema_version");
@@ -1853,6 +1855,109 @@ void TestAnUnreadSchemaVersionIsRefused() {
         Require(!described && described.error().code == ErrorCode::unsupported_schema_version,
                 "an image of schema version " + version + " was described");
     }
+}
+
+// Schema 0.0.3, which XRADIO 1.3.1 writes, adds a complex VOLTAGE_PATTERN and the data group role that
+// names it. The store opens on its sky, does not list the voltage pattern, and is not said to be
+// untested.
+void TestASchema003StoreWithAVoltagePatternOpens() {
+    auto nodes = Store002();
+    nodes[""] = RootWith(R"("schema_version":"0.0.3",
+        "data_groups":{"base":{"sky":"SKY","voltage_pattern":"VOLTAGE_PATTERN"}})");
+    nodes["VOLTAGE_PATTERN"] = SkyArray("complex64", R"({"type":"voltage_pattern"})");
+    auto store = Open(nodes);
+    Require(static_cast<bool>(store), "the in-memory store failed to open");
+    const auto probe = carta::zarr::internal::ProbeStore(store.value());
+    Require(static_cast<bool>(probe) && probe.value().kind == ProbeKind::supported_dataset,
+            "a schema 0.0.3 store with a voltage pattern did not open");
+    Require(probe.value().schema_version == "0.0.3", "a schema 0.0.3 store did not report its version");
+    Require(ImageIds(probe.value().images) == std::vector<std::string>{"SKY"},
+            "a schema 0.0.3 store did not list its sky alone");
+    Require(probe.value().diagnostics.empty(), "a schema 0.0.3 store with a voltage pattern was diagnosed");
+    const auto described = DescribeWithChannels(nodes);
+    Require(described.descriptor.id == "SKY", "the sky of a schema 0.0.3 store was not described");
+}
+
+// A version later than the latest one tested is read, and the probe says so last. A version is
+// compared number by number, so 0.0.10 is later than 0.0.9.
+void TestALaterSchemaVersionIsReadAndSaidToBeUntested() {
+    using carta::zarr::internal::ProbeStore;
+    using carta::zarr::internal::RequireOpenableDataset;
+
+    for (const std::string version : {"0.0.10", "0.1.0", "1.0.0"}) {
+        auto nodes = Store002();
+        nodes[""] = RootWith(R"("schema_version":")" + version + R"(","data_groups":{"base":{"sky":"SKY"}})");
+        nodes["SKY_MODEL"] = SkyArray("float32", R"({"units":"Jy/beam","type":"sky","flag":"FLAG_MISSING"})");
+        auto store = Open(nodes);
+        Require(static_cast<bool>(store), "the in-memory store failed to open");
+        const auto probe = ProbeStore(store.value());
+        Require(static_cast<bool>(probe) && probe.value().kind == ProbeKind::supported_dataset,
+                "schema version " + version + " was not read");
+        Require(probe.value().schema_version == version, "schema version " + version + " was not reported");
+        const auto& said = probe.value().diagnostics;
+        Require(!said.empty() && said.back().code == carta::zarr::DiagnosticCode::untested_schema_version,
+                "schema version " + version + " was not said last to be untested");
+        Require(HasDiagnostic(said, carta::zarr::DiagnosticCode::invalid_metadata),
+                "the other diagnostics of schema version " + version + " were lost");
+        Require(static_cast<bool>(RequireOpenableDataset(probe.value(), "/tmp/store")),
+                "schema version " + version + " did not open");
+    }
+    for (const std::string version : {"0.0.2", "0.0.3"}) {
+        auto nodes = Store002();
+        nodes[""] = RootWith(R"("schema_version":")" + version + R"(","data_groups":{"base":{"sky":"SKY"}})");
+        const auto probe = Probe(nodes);
+        Require(probe.kind == SchemaMatchKind::match &&
+                    !HasDiagnostic(probe.diagnostics, carta::zarr::DiagnosticCode::untested_schema_version),
+                "schema version " + version + " was said to be untested");
+    }
+}
+
+// A later version that this library cannot read is refused for that, and the reason says the version
+// is later than the latest one tested. The refusal is still reported by its reason.
+void TestALaterSchemaVersionThatDoesNotConformSaysItIsUntested() {
+    using carta::zarr::internal::ProbeStore;
+    using carta::zarr::internal::RequireOpenableDataset;
+
+    // The frequency coordinate has no frame, as the version check requires.
+    auto nodes = Store002();
+    nodes[""] = RootWith(R"("schema_version":"0.0.9","data_groups":{"base":{"sky":"SKY"}})");
+    nodes["frequency"] = NumericArray("[3]", R"(["frequency"])", "float64", R"({"units":"Hz"})");
+    auto store = Open(nodes);
+    Require(static_cast<bool>(store), "the in-memory store failed to open");
+    auto probe = ProbeStore(store.value());
+    Require(static_cast<bool>(probe) && probe.value().kind == ProbeKind::invalid_dataset,
+            "a later version without a frame was not refused");
+    const auto& first = probe.value().diagnostics.front();
+    Require(first.code == carta::zarr::DiagnosticCode::invalid_metadata &&
+                first.message.find("no frame") != std::string::npos &&
+                first.message.find("later than 0.0.3") != std::string::npos,
+            "the refusal of a later version did not give its reason and say the version is untested: " + first.message);
+    Require(probe.value().diagnostics.back().code == carta::zarr::DiagnosticCode::untested_schema_version,
+            "a refused later version was not said last to be untested");
+    const auto openable = RequireOpenableDataset(probe.value(), "/tmp/store");
+    Require(!openable && openable.error().code == ErrorCode::invalid_schema,
+            "a later version without a frame was not refused as invalid_schema");
+
+    // The sky is typed as a later schema might rename it, so no image is recognized.
+    auto renamed = Store002();
+    renamed[""] = RootWith(R"("schema_version":"0.0.9","type":"image_dataset","data_groups":{"base":{}})");
+    renamed["SKY"] = SkyArray("float32", R"({"units":"Jy/beam","type":"sky_image"})");
+    store = Open(renamed);
+    Require(static_cast<bool>(store), "the in-memory store failed to open");
+    probe = ProbeStore(store.value());
+    Require(static_cast<bool>(probe) && probe.value().kind == ProbeKind::zarr_without_supported_schema,
+            "a later version with no recognized image was not a non-match");
+    const auto& reasons = probe.value().diagnostics;
+    Require(reasons.size() == 2 && reasons.front().code == carta::zarr::DiagnosticCode::invalid_metadata &&
+                reasons.front().message.find("No variable") != std::string::npos &&
+                reasons.back().code == carta::zarr::DiagnosticCode::untested_schema_version,
+            "a later version with no recognized image was not refused for that first, and said last to be untested");
+    const auto refused = RequireOpenableDataset(probe.value(), "/tmp/store");
+    Require(!refused && refused.error().code == ErrorCode::unsupported_schema &&
+                refused.error().message.find("No variable") != std::string::npos &&
+                refused.error().message.find("later than 0.0.3") != std::string::npos,
+            "the refusal of a later version with no recognized image did not say the version is untested: " +
+                (refused ? std::string() : refused.error().message));
 }
 
 // XRADIO 1.2.5 and 1.3.0 keep an integer FITS image's type, BITPIX 16 as int16, and write it as it
@@ -1876,6 +1981,8 @@ void TestAnotherDatasetNamingAVersionIsNotAnImage() {
             "a dataset that is not an image was refused for its schema version");
     Require(!HasDiagnostic(probe.value().diagnostics, carta::zarr::DiagnosticCode::unsupported_schema_version),
             "a dataset that is not an image was said to have an unsupported schema version");
+    Require(!HasDiagnostic(probe.value().diagnostics, carta::zarr::DiagnosticCode::untested_schema_version),
+            "a dataset that is not an image was said to have an untested schema version");
 }
 
 // The data groups' own images are listed first: the base group's, then every other group's by group
@@ -2151,6 +2258,9 @@ int main() {
         TestAnUnreportableUserKeywordDoesNotCloseTheImage();
         TestAnApertureImageIsDescribedOnItsPlane();
         TestAnUnreadSchemaVersionIsRefused();
+        TestASchema003StoreWithAVoltagePatternOpens();
+        TestALaterSchemaVersionIsReadAndSaidToBeUntested();
+        TestALaterSchemaVersionThatDoesNotConformSaysItIsUntested();
         TestAnIntegerSkyImageXradioWroteOpens();
         TestAnotherDatasetNamingAVersionIsNotAnImage();
         TestAnImagesPartAndWhereItIsListed();

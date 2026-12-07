@@ -5,25 +5,27 @@ Three version numbers describe different things:
 | Version | Meaning |
 |---|---|
 | carta-zarr 0.4.0 | The C++ library and its API/ABI |
-| XRADIO 1.3.0 | The Python package used to write the current conformance fixtures |
-| Image schema 0.0.2 | The layout declared in the dataset's root `schema_version` attribute |
+| XRADIO 1.3.1 | The Python package used to write the current conformance fixtures |
+| Image schema 0.0.3 | The layout declared in the dataset's root `schema_version` attribute, and the latest one tested |
 
 The schema profile that reads it is `kXradioImageSchema` (`xradio.image`). Do not compare the dataset's schema version to the installed
 C++ library's version.
 
 ## How a store is read
 
-carta-zarr reads XRADIO image schema 0.0.2 only, which XRADIO 1.2.5 and later
-write.
+carta-zarr reads XRADIO image schema 0.0.2 and every later version. XRADIO
+1.2.5 to 1.3.0 write 0.0.2, and XRADIO 1.3.1 writes 0.0.3. A version is three
+numbers, compared number by number, so 0.0.10 is later than 0.0.9.
 
 | Dataset metadata | Result | First diagnostic, error code |
 |---|---|---|
-| Declares 0.0.2 and meets the 0.0.2 checks | Read | None |
-| Declares 0.0.2 but fails the 0.0.2 checks | Refused | `invalid_metadata` diagnostic with the reason; `invalid_schema` error |
+| Declares 0.0.2 or 0.0.3 and meets the checks | Read | None |
+| Declares a later version and meets the checks | Read | An `untested_schema_version` diagnostic, last |
+| Declares 0.0.2 or later but fails the checks | Refused | `invalid_metadata` diagnostic with the reason; `invalid_schema` error |
 | An image dataset that declares no version, as XRADIO 1.2.4 and earlier wrote | Refused | `unsupported_schema_version` |
-| An image dataset that declares another version, an empty string or a non-string value | Refused | `unsupported_schema_version` |
+| An image dataset that declares an earlier version, an empty string, a non-string value, or a version that is not three numbers | Refused | `unsupported_schema_version` |
 
-The 0.0.2 checks require data groups; when they name a sky, an array of that
+The checks require data groups; when they name a sky, an array of that
 name; and, when the frequency coordinate is readable, its `frame` and `units`.
 An image a data group names must be typed as the role it is named in: a `sky`
 typed otherwise is malformed, with an `invalid_metadata` diagnostic on it.
@@ -42,8 +44,22 @@ written again with XRADIO 1.2.5 or later, may open it; `invalid_schema` means
 the store is malformed. A non-image Zarr dataset is a non-match whether or not
 it has a root `schema_version`.
 
-`SchemaProbeResult::schema_version` reports what the store declares: `"0.0.2"`
-for every store that opens, and empty for one that declares nothing.
+`SchemaProbeResult::schema_version` reports what the store declares, and is
+empty for one that declares nothing.
+
+A version later than 0.0.3 is read as 0.0.3. Some fields are read when present,
+and are empty or default when absent: an image's `units`, `rest_frequency`,
+`channel_width`, the time's `scale` and `format`, `doppler_type`, `sub_type`,
+the beam's `beam_fit_params`, the observation fields, and the data groups'
+`flag`. A later schema that renamed one of them is read with that field
+missing, and a renamed `flag` opens the image without its mask. The
+`untested_schema_version` diagnostic says that this may have happened. When
+such a store is refused, the reason says that its version is later than the
+tested one.
+
+Schema 0.0.3 adds a complex `VOLTAGE_PATTERN` and a data group role
+`voltage_pattern` that names it. A voltage pattern is not an image here, and
+it is not listed.
 
 ## Metadata differences that matter to applications
 
@@ -52,7 +68,7 @@ for every store that opens, and empty for one that declares nothing.
   The other images follow, XRADIO's own names (`SKY`, `SKY_MODEL`, …) first,
   then by name. The default is the first openable one, so a dataset whose
   base sky does not open defaults to another group's sky.
-- **Which variables are images:** those typed as one of schema 0.0.2's images
+- **Which variables are images:** those typed as one of the schema's images
   (`sky`, `point_spread_function`, `primary_beam`, `mask`, `aperture`,
   `visibility`, `uv_sampling`). An untyped variable is not listed.
 - **Flags:** an image's flag is the one its own `flag` attribute declares, or
@@ -96,8 +112,8 @@ for every store that opens, and empty for one that declares nothing.
   opens, `ImageDescriptor::stored_type` reports its type, and its pixels are
   read as float32 like any other.
 
-The tests cover XRADIO's own 0.0.2 conversions, including a single-channel
-continuum image. See [ADR 0023 (architecture decision record)](https://github.com/CARTAvis/carta-zarr/blob/dev/docs/adr/0023-only-xradio-image-schema-0-0-2-is-read.md)
+The tests cover XRADIO 1.3.1's own 0.0.3 conversions, including a single-channel
+continuum image, and stores of 0.0.2. See [ADR 0025 (architecture decision record)](https://github.com/CARTAvis/carta-zarr/blob/dev/docs/adr/0025-every-schema-version-from-0-0-2-is-read.md)
 for the compatibility policy and the
 [fixture notes](https://github.com/CARTAvis/carta-zarr/blob/dev/tests/data/README.md)
 for how these datasets were produced.

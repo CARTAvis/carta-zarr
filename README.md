@@ -22,7 +22,7 @@ guides and the API reference.
 
 ## What it reads
 
-- XRADIO image schema 0.0.2, as XRADIO 1.2.5 and later write it, from a local filesystem.
+- XRADIO image schema 0.0.2 and later, as XRADIO 1.2.5 and later write it, from a local filesystem.
 - Real-valued images on the sky plane (`l`, `m`) or the aperture plane (`u`, `v`), with
   `frequency`, `polarization` and `time`.
 - Pixels as float32, with the image's flag applied as NaN by default; statistics accumulated in

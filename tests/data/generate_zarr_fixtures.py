@@ -27,7 +27,8 @@ from zarr.codecs import BloscCodec, BytesCodec, Crc32cCodec, GzipCodec, ZstdCode
 
 
 OUTPUT_DIR = Path(__file__).parent / "images" / "zarr"
-# The XRADIO image schema every XRADIO fixture here is written to, and the only one carta-zarr reads.
+# The XRADIO image schema every XRADIO fixture here is written to: the earliest one carta-zarr reads. The
+# conformance fixtures are 0.0.3, so both versions are tested.
 SCHEMA_VERSION = "0.0.2"
 STRING_VALUES = np.asarray(["A", "BC"], dtype="U2")
 

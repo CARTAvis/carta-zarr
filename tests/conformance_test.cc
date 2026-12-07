@@ -18,7 +18,9 @@
 #include <cstdint>
 #include <exception>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <iterator>
 #include <stdexcept>
 #include <string>
 #include <variant>
@@ -28,6 +30,7 @@
 #include <carta-zarr/descriptor.h>
 #include <carta-zarr/read.h>
 #include <carta-zarr/reduce.h>
+#include <unistd.h>
 
 namespace {
 
@@ -72,7 +75,7 @@ carta::zarr::Image OpenSky() {
 }
 
 void TestIdentityAndAxes(const carta::zarr::ImageDescriptor& sky) {
-    // XRADIO 1.3.0 writes the BTYPE of the FITS image it converted.
+    // XRADIO 1.3.1 writes the BTYPE of the FITS image it converted.
     Require(sky.sub_type == "Intensity", "SKY's sub_type was '" + sky.sub_type + "'");
     Require(sky.unit == "Jy/beam", "BUNIT did not survive the conversion as the image unit");
     Require(sky.data_groups == std::vector<std::string>{"base"}, "SKY's data group membership changed");
@@ -285,7 +288,7 @@ void TestFlaggedConversion() {
     TestFlagsMaskTheirOwnImage(dataset.value(), "SKY_OTHER", "FLAG_SKY_OTHER", kOtherMasked);
 }
 
-// A continuum image of a spectral index, converted from FITS by XRADIO 1.3.0. Its one channel has no
+// A continuum image of a spectral index, converted from FITS by XRADIO 1.3.1. Its one channel has no
 // spacing to give an increment, so the channel width XRADIO writes is the increment; and BTYPE is
 // what the image measures.
 void TestContinuumConversion() {
@@ -353,7 +356,7 @@ void TestOpticalConversion() {
 }
 
 // The amplitude of the cube's transform, an image of the aperture plane as CASA's ia.fft makes one,
-// converted by XRADIO 1.3.0. u and v play the spatial roles, so the reads and reductions reach them
+// converted by XRADIO 1.3.1. u and v play the spatial roles, so the reads and reductions reach them
 // as they reach l and m; it has an aperture coordinate and no direction; its mask is FLAG_APERTURE,
 // found by the name XRADIO gives it since no data group can name it; and it has no beams.
 void TestApertureConversion() {
@@ -406,6 +409,37 @@ void TestApertureConversion() {
     Require(beams && beams.value().empty(), "an aperture-plane image reported beams");
 }
 
+// The cube as a later XRADIO might write it, naming a later schema version than the latest tested.
+// It opens through the public API. The dataset reports the version it names, and its last
+// diagnostic says the version is untested.
+void TestALaterSchemaVersionOpensAndIsSaidToBeUntested() {
+    const auto copy = std::filesystem::temp_directory_path() / ("carta-zarr-later-schema-" + std::to_string(getpid()));
+    std::filesystem::remove_all(copy);
+    std::filesystem::copy(kFixture, copy, std::filesystem::copy_options::recursive);
+    const auto root = copy / "zarr.json";
+    std::string text;
+    {
+        std::ifstream in(root);
+        text.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    }
+    const std::string named = "\"schema_version\": \"" + kSchemaVersion + "\"";
+    const auto at = text.find(named);
+    Require(at != std::string::npos, "the conformance fixture's root does not name its schema version");
+    text.replace(at, named.size(), "\"schema_version\": \"0.0.99\"");
+    std::ofstream(root) << text;
+
+    const auto context = carta::zarr::Context::Create();
+    Require(static_cast<bool>(context), "Context::Create failed");
+    const auto dataset = carta::zarr::Dataset::Open(context.value(), copy.string());
+    std::filesystem::remove_all(copy);
+    Require(static_cast<bool>(dataset), "a store naming a later schema version did not open");
+    const auto& descriptor = dataset.value().descriptor();
+    Require(descriptor.schema_version == "0.0.99", "the dataset did not report the later version its store names");
+    Require(!descriptor.diagnostics.empty() &&
+                descriptor.diagnostics.back().code == carta::zarr::DiagnosticCode::untested_schema_version,
+            "the dataset's last diagnostic did not say its schema version is untested");
+}
+
 }  // namespace
 
 int main() {
@@ -427,6 +461,7 @@ int main() {
         TestKeywordsConversion();
         TestOpticalConversion();
         TestApertureConversion();
+        TestALaterSchemaVersionOpensAndIsSaidToBeUntested();
 
         std::cout << "carta-zarr XRADIO conformance tests passed\n";
         return 0;

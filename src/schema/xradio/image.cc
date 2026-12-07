@@ -368,6 +368,21 @@ Result<SchemaInspection> InspectImages(const Store& store) {
     }
     // What was found goes back with what was decided from it, whichever way the decision went.
     const auto finish = [&](SchemaMatchKind kind) -> Result<SchemaInspection> {
+        // The untested diagnostic is added last, so the first diagnostic is still the reason for a
+        // refusal. That reason also says the version is later, because it may be why the store is refused.
+        if (checked.untested && image_dataset) {
+            auto said = report.diagnostics();
+            if (kind != SchemaMatchKind::match) {
+                if (said.empty()) {
+                    said.push_back(Diagnostic{DiagnosticCode::invalid_metadata,
+                                              "No variable in the store is an image this library recognizes", ""});
+                }
+                said.front().message += ". The store's schema version, " + checked.version + ", is later than " +
+                                        std::string(kTestedSchemaVersion) + ", the latest this library is tested with";
+            }
+            said.push_back(UntestedSchemaVersion(checked.version));
+            report.SetDiagnostics(std::move(said));
+        }
         auto probe = report.Finish(kind, checked.version);
         if (!probe) {
             return probe.error();

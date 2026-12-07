@@ -34,7 +34,7 @@ _Avoid_: image group, group, dataset group
 ### What can be opened
 
 **Image**:
-A data variable a consumer can open and read pixels from: typed as one of schema 0.0.2's images
+A data variable a consumer can open and read pixels from: typed as one of the schema's images
 (`sky`, `point_spread_function`, `primary_beam` or `mask` on the sky plane; `aperture`, `visibility` or
 `uv_sampling` on the aperture plane), carrying every coordinate of that plane, and real-valued.
 Identified by its variable name, which is unique within the dataset. An untyped variable is not an
@@ -77,9 +77,10 @@ store against. The only built-in profile is the XRADIO image profile.
 _Avoid_: schema, format, flavor
 
 **Schema version**:
-The version of XRADIO's image schema a store names in its root's `schema_version`, `0.0.2` from
-XRADIO 1.2.5. A store naming none was written by XRADIO 1.2.4 or earlier. Only 0.0.2 is read
-(ADR 0023).
+The version of XRADIO's image schema a store names in its root's `schema_version`: `0.0.2` from
+XRADIO 1.2.5, and `0.0.3` from XRADIO 1.3.1. A store naming none was written by XRADIO 1.2.4 or
+earlier. Every version from 0.0.2 is read. A later version than the latest tested is read with an
+`untested_schema_version` diagnostic (ADR 0025).
 _Avoid_: XRADIO version, format version
 
 **Probe**:

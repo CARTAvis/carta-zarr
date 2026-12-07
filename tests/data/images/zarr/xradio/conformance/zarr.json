@@ -67,7 +67,7 @@
         "beam_fit_params_sky": "BEAM_FIT_PARAMS_SKY"
       }
     },
-    "schema_version": "0.0.2"
+    "schema_version": "0.0.3"
   },
   "zarr_format": 3,
   "consolidated_metadata": {

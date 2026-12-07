@@ -46,6 +46,9 @@ enum class DiagnosticCode {
     degenerate_axis,
     // A store naming no schema version, or one this library does not read.
     unsupported_schema_version,
+    // A store naming a schema version later than the latest one this library is tested with. It is
+    // read, but a field that the later schema renamed is read as missing.
+    untested_schema_version,
 };
 
 // The code's name, as it would be spelled in a message or a log.
@@ -69,6 +72,8 @@ inline const char* DiagnosticCodeName(DiagnosticCode code) noexcept {
             return "degenerate_axis";
         case DiagnosticCode::unsupported_schema_version:
             return "unsupported_schema_version";
+        case DiagnosticCode::untested_schema_version:
+            return "untested_schema_version";
     }
     return "unknown";
 }

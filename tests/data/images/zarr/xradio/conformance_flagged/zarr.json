@@ -73,7 +73,7 @@
         "flag": "FLAG_SKY_OTHER"
       }
     },
-    "schema_version": "0.0.2"
+    "schema_version": "0.0.3"
   },
   "zarr_format": 3,
   "consolidated_metadata": {

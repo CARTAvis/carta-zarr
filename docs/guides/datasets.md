@@ -30,7 +30,7 @@ such as `LINEAR`. Without `DATE-OBS` or `MJD-OBS`, the image's time is MJD 0.
 
 The repository's
 [fixture generator](https://github.com/CARTAvis/carta-zarr/blob/dev/tests/data/generate_conformance_fixtures.py)
-is a reproducible example of producing conforming data with XRADIO 1.3.0. Its
+is a reproducible example of producing conforming data with XRADIO 1.3.1. Its
 fixtures with a flag are converted from CASA images, so it also needs casatools.
 
 ## Check the dataset
@@ -38,9 +38,10 @@ fixtures with a flag are converted from CASA images, so it also needs casatools.
 `ProbeSchema(path, kXradioImageSchema)` tells whether a path holds a dataset
 carta-zarr reads. A successful `Result` alone is not a match: inspect its `kind`,
 which is `match`, `no_match` or `invalid`, and its diagnostics.
-`schema_version` is the version the dataset declares, or empty. Only 0.0.2 is
-read: a dataset that declares none, as XRADIO 1.2.4 and earlier wrote, is
-refused, and has to be written again with XRADIO 1.2.5 or later. Opening the
+`schema_version` is the version the dataset declares, or empty. Versions 0.0.2
+and later are read. XRADIO 1.3.0 writes 0.0.2, and XRADIO 1.3.1 writes 0.0.3. A
+dataset that declares none, as XRADIO 1.2.4 and earlier wrote, is refused, and
+has to be written again with XRADIO 1.2.5 or later. Opening the
 dataset then lists its image candidates. What is refused, and why, is in
 [schema versions](../reference/schema-versions.md).
 

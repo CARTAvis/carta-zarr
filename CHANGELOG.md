@@ -5,6 +5,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before 1.0 a
 minor release may change the ABI, and the soname says so ([ADR 0020](docs/adr/0020-before-1-0-the-minor-version-is-the-abi.md)).
 
+## [0.5.0]
+
+### Added
+* `DiagnosticCode::untested_schema_version`: a store naming a later XRADIO image schema version than the latest one tested, 0.0.3, is read, and the probe says so last. When the store opens, the diagnostic is in `DatasetDescriptor::diagnostics`. A field that the later schema renamed is read as missing. When the store is refused, the reason also says that its version is later than the tested one. This changes the ABI ([ADR 0025](docs/adr/0025-every-schema-version-from-0-0-2-is-read.md), [#82](https://github.com/CARTAvis/carta-zarr/issues/82)).
+
+### Changed
+* Every XRADIO image schema version from 0.0.2 is read, where only 0.0.2 was. A version is three numbers, compared number by number. Schema 0.0.3, which XRADIO 1.3.1 writes, opens. Its `VOLTAGE_PATTERN` is not an image and is not listed. A store naming no version, an earlier one, or one that is not three numbers is still refused with `unsupported_schema_version`. A dataset reports the version its store names, so `schema_version` is no longer always `"0.0.2"`. The conformance fixtures are written with XRADIO 1.3.1 ([ADR 0025](docs/adr/0025-every-schema-version-from-0-0-2-is-read.md), [#82](https://github.com/CARTAvis/carta-zarr/issues/82)).
+
 ## [0.4.0]
 
 ### Added

@@ -606,7 +606,7 @@ if(CARTA_ZARR_BUILD_TESTS AND BUILD_TESTING)
                     CARTA_ZARR_CONFORMANCE_KEYWORDS_FIXTURE="${CARTA_ZARR_FIXTURE_DIR}/xradio/conformance_keywords"
                     CARTA_ZARR_CONFORMANCE_OPTICAL_FIXTURE="${CARTA_ZARR_FIXTURE_DIR}/xradio/conformance_optical"
                     CARTA_ZARR_CONFORMANCE_APERTURE_FIXTURE="${CARTA_ZARR_FIXTURE_DIR}/xradio/conformance_aperture"
-                    CARTA_ZARR_CONFORMANCE_SCHEMA_VERSION="0.0.2")
+                    CARTA_ZARR_CONFORMANCE_SCHEMA_VERSION="0.0.3")
 
     # Pixel reads run against a fixture whose values encode their own logical coordinates, so the
     # axis permutation, the stride, the fill value of a deleted chunk and the pixel mask each have a

@@ -44,8 +44,11 @@ enum class DiagnosticCode {
     inexact_reference_pixel,
     // A coordinate with fewer than two distinct samples, which has no linear description at all.
     degenerate_axis,
-    // A store naming no schema version, or one this library does not read.
+    // A store naming no schema version, or one that is empty or not a string.
     unsupported_schema_version,
+    // A store naming a schema version this library is not tested with. It is read, but a field that
+    // the schema names differently is read as missing.
+    untested_schema_version,
 };
 
 // The code's name, as it would be spelled in a message or a log.
@@ -69,6 +72,8 @@ inline const char* DiagnosticCodeName(DiagnosticCode code) noexcept {
             return "degenerate_axis";
         case DiagnosticCode::unsupported_schema_version:
             return "unsupported_schema_version";
+        case DiagnosticCode::untested_schema_version:
+            return "untested_schema_version";
     }
     return "unknown";
 }

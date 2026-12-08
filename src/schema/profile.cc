@@ -21,9 +21,9 @@ std::string RejectionMessage(const std::vector<Diagnostic>& diagnostics, std::st
 Result<void> RequireOpenableDataset(const ProbeResult& probe, std::string_view location) {
     if (probe.kind != ProbeKind::supported_dataset) {
         // Malformed and unrecognized are different answers, and a consumer acts on the difference:
-        // one is a broken file, the other a file this library is not for. A schema version this build
-        // does not read is a third: a file a newer build may open. Malformed is invalid_schema rather
-        // than invalid_metadata, so that it differs from a root that will not parse.
+        // one is a broken file, the other a file this library is not for. A store that names no schema
+        // version is a third: a file to write again with a newer XRADIO. Malformed is invalid_schema
+        // rather than invalid_metadata, so that it differs from a root that will not parse.
         ErrorCode code = ErrorCode::unsupported_schema;
         if (probe.kind == ProbeKind::invalid_dataset) {
             const bool version = !probe.diagnostics.empty() &&

@@ -5,6 +5,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before 1.0 a
 minor release may change the ABI, and the soname says so ([ADR 0020](docs/adr/0020-before-1-0-the-minor-version-is-the-abi.md)).
 
+## [0.5.0]
+
+### Added
+* `DiagnosticCode::untested_schema_version`: a store naming an XRADIO image schema version other than the tested ones, 0.0.2 and 0.0.3, is read, and the probe says so last. When the store opens, the diagnostic is last in `DatasetDescriptor::diagnostics` and in the `ImageDescriptor::diagnostics` of each image. A field that the schema names differently is read as missing. When the store is refused, the reason also says that its version is not a tested one. This changes the ABI ([ADR 0025](docs/adr/0025-every-named-schema-version-is-read.md), [#82](https://github.com/CARTAvis/carta-zarr/issues/82)).
+
+### Changed
+* Every XRADIO image schema version a store names is read, where only 0.0.2 was, as long as the store meets the same checks. Schema 0.0.3, which XRADIO 1.3.1 writes, opens. Its `VOLTAGE_PATTERN` is not an image and is not listed. A store naming no version, or a `schema_version` that is empty or not a string, is still refused with `unsupported_schema_version`. A dataset reports the version its store names, so `schema_version` is no longer always `"0.0.2"`. The conformance fixtures are written with XRADIO 1.3.1 ([ADR 0025](docs/adr/0025-every-named-schema-version-is-read.md), [#82](https://github.com/CARTAvis/carta-zarr/issues/82)).
+
+### Fixed
+* A store whose image opens is refused when a check of the whole dataset fails, such as a missing `coordinate_system_info`. When discovery had also diagnosed another variable, such as a complex one, the refusal was reported by that variable's diagnostic, and `Dataset::Open` gave its message. The failed check is now the first diagnostic ([#82](https://github.com/CARTAvis/carta-zarr/issues/82)).
+
 ## [0.4.0]
 
 ### Added

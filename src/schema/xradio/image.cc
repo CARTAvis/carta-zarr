@@ -343,9 +343,9 @@ Result<SchemaInspection> InspectImages(const Store& store) {
     ProbeReport report(store, "image dataset");
 
     const auto& root_attributes = store.RootAttributes();
-    // A store that is not read is still enumerated, to tell an image dataset (refused for the version
-    // it names) from Zarr of something else that names a version or none, as XRADIO's measurement sets
-    // do.
+    // A store that is not read is still enumerated, to tell an image dataset (refused for a missing or
+    // malformed version, or for failing the version checks) from Zarr of something else that names a
+    // version or none, as XRADIO's measurement sets do.
     auto checked = CheckSchemaVersion(store);
     auto found = DiscoverImages(store);
     if (!found) {
@@ -368,6 +368,21 @@ Result<SchemaInspection> InspectImages(const Store& store) {
     }
     // What was found goes back with what was decided from it, whichever way the decision went.
     const auto finish = [&](SchemaMatchKind kind) -> Result<SchemaInspection> {
+        // The untested diagnostic is added last, so the first diagnostic is still the reason for a
+        // refusal. That reason also says the version is untested, because it may be why the store is refused.
+        if (checked.untested && image_dataset) {
+            auto said = report.diagnostics();
+            if (kind != SchemaMatchKind::match) {
+                if (said.empty()) {
+                    said.push_back(Diagnostic{DiagnosticCode::invalid_metadata,
+                                              "No variable in the store is an image this library recognizes", ""});
+                }
+                said.front().message +=
+                    ". The store's schema version, " + checked.version + ", is not one this library is tested with";
+            }
+            said.push_back(UntestedSchemaVersion(checked.version));
+            report.SetDiagnostics(std::move(said));
+        }
         auto probe = report.Finish(kind, checked.version);
         if (!probe) {
             return probe.error();
@@ -376,8 +391,9 @@ Result<SchemaInspection> InspectImages(const Store& store) {
     };
 
     if (checked.refusal) {
-        // Refused for its version before anything else wrong with it, which would be judged by rules
-        // the store may not follow. Something that is not an image dataset is not refused at all.
+        // Refused for its version, or for failing the version checks, before anything else wrong with it.
+        // Anything else would be judged by rules the store may not follow. Something that is not an image dataset is
+        // not refused at all.
         if (!image_dataset) {
             report.SetDiagnostics(discovery.diagnostics);
             return finish(SchemaMatchKind::no_match);
@@ -425,6 +441,11 @@ Result<SchemaInspection> InspectImages(const Store& store) {
         }
     }
     if (!report.ok()) {
+        // The failed check is said after what discovery found. It is moved to the front, because a
+        // refusal is reported by its first diagnostic.
+        auto said = report.diagnostics();
+        std::rotate(said.begin(), said.begin() + static_cast<std::ptrdiff_t>(discovery.diagnostics.size()), said.end());
+        report.SetDiagnostics(std::move(said));
         return finish(SchemaMatchKind::invalid);
     }
     return finish(SchemaMatchKind::match);
@@ -458,7 +479,8 @@ Result<DescribedImage> DescribeImageFrom(const Store& store, std::string_view im
     if (auto qualified = RequireQualified(store, image_id); !qualified) {
         return qualified.error();
     }
-    if (const auto checked = CheckSchemaVersion(store); checked.refusal) {
+    const auto checked = CheckSchemaVersion(store);
+    if (checked.refusal) {
         const auto& refusal = *checked.refusal;
         const auto code = refusal.code == DiagnosticCode::unsupported_schema_version
                             ? ErrorCode::unsupported_schema_version
@@ -530,6 +552,11 @@ Result<DescribedImage> DescribeImageFrom(const Store& store, std::string_view im
         flag_geometry = BuildChunkGeometry(descriptor, zarr_metadata::ParseStorageLayout(verified.value()));
     }
 
+    // The image says it too, because a field that an untested schema names differently is read as
+    // missing here.
+    if (checked.untested) {
+        descriptor.diagnostics.push_back(UntestedSchemaVersion(checked.version));
+    }
     auto geometry = BuildChunkGeometry(descriptor, layout);
     return DescribedImage{std::move(descriptor), std::move(geometry), std::move(flag_geometry)};
 }

@@ -1,8 +1,11 @@
 # A store is read by the schema version it names
 
+*Its refusal of an unknown version is superseded by
+[ADR 0025](0025-every-named-schema-version-is-read.md): every version a store names is read.*
+
 *Its two rows are superseded by [ADR 0023](0023-only-xradio-image-schema-0-0-2-is-read.md): only
-schema 0.0.2 is read, and a store naming no version is refused. Its checks, its refusal of an unknown
-version and what the schema is held to stand. Its sky checks apply to a store whose data groups name a
+schema 0.0.2 is read, and a store naming no version is refused. Its checks and what the schema is held
+to stand. Its sky checks apply to a store whose data groups name a
 sky image ([#40](https://github.com/CARTAvis/carta-zarr/issues/40)): the schema requires none. Since
 0.3.0 the sky's type is not one of them: a variable a data group names in an image role and types
 otherwise is malformed as an image, which closes that image and refuses the store only when nothing

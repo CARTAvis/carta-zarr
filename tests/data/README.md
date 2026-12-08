@@ -78,8 +78,9 @@ two direction axes, as CASA's `ia.fft` makes it, with a mask over two known pixe
 the aperture plane, like CARTA's `UVamp.image`. XRADIO writes it as `APERTURE` on `u` and `v` in
 wavelengths, with `FLAG_APERTURE` that no data group names and no `coordinate_system_info`.
 
-XRADIO 1.3.0 writes them as image schema 0.0.2, the only schema this library reads
-([ADR 0023](../../docs/adr/0023-only-xradio-image-schema-0-0-2-is-read.md)).
+XRADIO 1.3.1 writes them as image schema 0.0.3, the latest schema this library is tested with
+([ADR 0025](../../docs/adr/0025-every-named-schema-version-is-read.md)). The fixtures that
+zarr-python writes stay 0.0.2, so both versions are tested.
 
 ```sh
 ./generate_conformance_fixtures.py

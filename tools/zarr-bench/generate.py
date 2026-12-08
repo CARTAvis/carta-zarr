@@ -97,7 +97,7 @@ STOKES = ("I", "Q", "U", "V")
 SPEED_OF_LIGHT = 299_792_458.0
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-# XRADIO's own conversion, of image schema 0.0.2: the only schema carta-zarr reads.
+# XRADIO's own conversion, written as the conformance fixture.
 DEFAULT_TEMPLATE = REPO_ROOT / "tests" / "data" / "images" / "zarr" / "xradio" / "conformance"
 
 # The square of noise one seed draws at a time. Fixed, and independent of any layout, because it is

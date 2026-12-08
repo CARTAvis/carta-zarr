@@ -8,30 +8,31 @@
 
 #include "attributes.h"
 
+#include <algorithm>
+
 namespace carta::zarr::internal::xradio {
 
 namespace {
 
-// Why a store naming 0.0.2 does not conform, or nothing when it does. A store's version is only a
-// claim, so this checks the three things schema 0.0.2 requires that reading the store depends on,
-// rather than the whole schema:
+// Why a store does not conform, or nothing when it does. A store's version is only a claim, so this
+// checks the three things that every version requires and that reading the store depends on, rather
+// than the whole schema:
 //
 // - It has data groups.
 // - The sky its data groups name, if they name one, is an array. Whether the sky is typed "sky" is
 //   checked by qualification, as for every image a data group names (ADR 0001). The schema does not
 //   require a sky: a store of aperture-plane images, or of a point spread function alone, is well
 //   formed without one.
-// - Its frequency coordinate, if it has one, gives a frame and units. Schema 0.0.2 requires these of
+// - Its frequency coordinate, if it has one, gives a frame and units. The schema requires these of
 //   every store, with or without a sky.
-std::optional<Diagnostic> WhyNot002(const Store& store) {
-    const auto not_002 = [](const std::string& why, std::string node_path) {
+std::optional<Diagnostic> WhyNotConforming(const Store& store, const std::string& version) {
+    const auto not_conforming = [&](const std::string& why, std::string node_path) {
         return Diagnostic{DiagnosticCode::invalid_metadata,
-                          "The store names XRADIO image schema " + std::string(kSchemaVersion) + ", but " + why,
-                          std::move(node_path)};
+                          "The store names XRADIO image schema " + version + ", but " + why, std::move(node_path)};
     };
     const auto* const groups = MemberObject(store.RootAttributes(), "data_groups");
     if (groups == nullptr) {
-        return not_002("it has no data_groups", "/attributes/data_groups");
+        return not_conforming("it has no data_groups", "/attributes/data_groups");
     }
     // The base group's sky, which is the one XRADIO writes first; another group's when it has none.
     std::string sky;
@@ -44,16 +45,28 @@ std::optional<Diagnostic> WhyNot002(const Store& store) {
     if (!sky.empty()) {
         const auto& image = store.ReadArrayMetadata(sky);
         if (!image) {
-            return not_002("its data groups name " + sky + " as the sky, which is not an array", sky);
+            return not_conforming("its data groups name " + sky + " as the sky, which is not an array", sky);
         }
     }
     if (const auto& frequency = store.ReadArrayMetadata("frequency"); frequency) {
         const auto& attributes = frequency.value().attributes;
         if (AttributeString(attributes, "frame").empty() || AttributeString(attributes, "units").empty()) {
-            return not_002("its frequency coordinate has no frame or no units", "frequency");
+            return not_conforming("its frequency coordinate has no frame or no units", "frequency");
         }
     }
     return std::nullopt;
+}
+
+// The tested versions as a list, such as "0.0.2 and 0.0.3".
+std::string TestedVersions() {
+    std::string listed;
+    for (std::size_t i = 0; i < kTestedSchemaVersions.size(); ++i) {
+        listed += (i == 0                                  ? ""
+                   : i + 1 == kTestedSchemaVersions.size() ? " and "
+                                                           : ", ") +
+                  std::string(kTestedSchemaVersions[i]);
+    }
+    return listed;
 }
 
 }  // namespace
@@ -64,24 +77,34 @@ SchemaVersionCheck CheckSchemaVersion(const Store& store) {
     if (named == nullptr) {
         checked.refusal = Diagnostic{DiagnosticCode::unsupported_schema_version,
                                      "The store names no XRADIO image schema version, as XRADIO 1.2.4 and earlier "
-                                     "wrote; this library reads schema " +
-                                         std::string(kSchemaVersion) + ". Write it again with XRADIO 1.2.5 or later",
+                                     "wrote. This library reads a store that names its version, as XRADIO 1.2.5 and "
+                                     "later write, and is tested with schema " +
+                                         TestedVersions() + ". Write it again with XRADIO 1.2.5 or later",
                                      "/attributes/schema_version"};
         return checked;
     }
-    if (named->is_string()) {
-        checked.version = named->get<std::string>();
-    }
-    if (checked.version != kSchemaVersion) {
-        const std::string named_as = named->is_string() ? checked.version : named->dump();
+    if (!named->is_string() || named->get<std::string>().empty()) {
         checked.refusal = Diagnostic{DiagnosticCode::unsupported_schema_version,
-                                     "XRADIO image schema " + named_as + " is not one this library reads; it reads " +
-                                         std::string(kSchemaVersion),
+                                     "The store's XRADIO image schema version is " + named->dump() +
+                                         ". This library reads a version written as a string, such as \"" +
+                                         std::string(kLatestTestedSchemaVersion) + "\", as XRADIO writes it",
                                      "/attributes/schema_version"};
         return checked;
     }
-    checked.refusal = WhyNot002(store);
+    checked.version = named->get<std::string>();
+    checked.untested = std::find(kTestedSchemaVersions.begin(), kTestedSchemaVersions.end(), checked.version) ==
+                       kTestedSchemaVersions.end();
+    checked.refusal = WhyNotConforming(store, checked.version);
     return checked;
+}
+
+Diagnostic UntestedSchemaVersion(const std::string& version) {
+    return Diagnostic{DiagnosticCode::untested_schema_version,
+                      "The store names XRADIO image schema " + version +
+                          ", which this library is not tested with. It is tested with " + TestedVersions() +
+                          ", and reads the store as " + std::string(kLatestTestedSchemaVersion) +
+                          ". A field that this schema names differently is read as missing",
+                      "/attributes/schema_version"};
 }
 
 }  // namespace carta::zarr::internal::xradio

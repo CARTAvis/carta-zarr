@@ -1,5 +1,9 @@
 # Only XRADIO image schema 0.0.2 is read
 
+*Its version rule is superseded by [ADR 0025](0025-every-named-schema-version-is-read.md): every
+version a store names is read, and one that is not tested is read with a diagnostic. Its checks and
+the rules that are not about versions stand.*
+
 *Amended for 0.3.0 ([#66](https://github.com/CARTAvis/carta-zarr/issues/66)): the read-path test set is
 converted again, with XRADIO 1.3.0's own `open_image` and `write_image`. The decision below is
 unchanged.*

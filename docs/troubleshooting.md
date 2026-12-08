@@ -23,7 +23,7 @@ std::cerr << '\n';
 | `unsupported_schema` | Check that the data is an XRADIO image dataset |
 | `invalid_schema` from `Dataset::Open` | The dataset is an XRADIO image dataset that does not conform to its schema; the message is the probe's first diagnostic |
 | `invalid_metadata` from `Dataset::Open` | Check that the root `zarr.json` parses as JSON and describes a Zarr v3 group |
-| `unsupported_schema_version` | Check the dataset's root `schema_version`: only 0.0.2 can be read; write an older store again with XRADIO 1.2.5 or later |
+| `unsupported_schema_version` | Check the dataset's root `schema_version`: it must be a version string, such as `"0.0.3"`; write a store that has none again with XRADIO 1.2.5 or later |
 | An entry has `openable == false` | Inspect its diagnostics; complex and unsupported boolean candidates cannot be opened, nor an aperture-plane variable whose `u` or `v` coordinate is missing |
 | `invalid_metadata` during `OpenImage` | Check that the image, its coordinates and its declared flag agree, and that consolidated metadata matches each array's own document |
 | `invalid_slice` | Check that the ranges, plane indices and regions fit the descriptor axes and use valid counts and strides |
@@ -40,10 +40,13 @@ the pixels remain readable. `DiagnosticCodeName` provides the diagnostic's name.
 The probe's diagnostics can also explain `kind == invalid`, even though the
 probe call itself succeeded. An `unsupported_schema_version` diagnostic means
 the dataset declares no XRADIO image schema version, as XRADIO 1.2.4 and
-earlier wrote, or one this library does not read; write it again with XRADIO
-1.2.5 or later. A store that declares 0.0.2 without the fields 0.0.2 requires
-is refused with an `invalid_metadata` diagnostic, and `Dataset::Open` with
-`invalid_schema`; the message names the missing field.
+earlier wrote, or its `schema_version` is empty or not a string; write it again
+with XRADIO 1.2.5 or later. A store that lacks the fields the schema requires is refused
+with an `invalid_metadata` diagnostic, and `Dataset::Open` with
+`invalid_schema`; the message names the missing field. An
+`untested_schema_version` diagnostic means the dataset declares a version this
+library is not tested with. It is still read, but a field that the schema
+names differently is read as missing.
 See [schema versions](reference/schema-versions.md).
 
 ## Surprising pixel or statistic values

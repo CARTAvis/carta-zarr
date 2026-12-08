@@ -7,7 +7,7 @@
 #ifndef CARTA_ZARR_SRC_SCHEMA_XRADIO_SCHEMA_VERSION_H_
 #define CARTA_ZARR_SRC_SCHEMA_XRADIO_SCHEMA_VERSION_H_
 
-// The one version of XRADIO's image schema this library reads, and whether a store is one (ADR 0023).
+// Which versions of XRADIO's image schema this library reads, and whether a store is read (ADR 0025).
 
 #include "carta-zarr/descriptor.h"
 
@@ -20,7 +20,10 @@
 
 namespace carta::zarr::internal::xradio {
 
-inline constexpr std::string_view kSchemaVersion = "0.0.2";
+// The versions this library is tested with, earliest first. Any other version is read as the last of
+// them, with an untested_schema_version diagnostic.
+inline constexpr std::array<std::string_view, 2> kTestedSchemaVersions{"0.0.2", "0.0.3"};
+inline constexpr std::string_view kLatestTestedSchemaVersion = kTestedSchemaVersions.back();
 
 // XRADIO's names for a dataset's images. Images that are no data group's own are listed in this
 // order, and any other name after them, by name.
@@ -33,14 +36,20 @@ struct SchemaVersionCheck {
     std::string version;
     // Why the store is not read, or nothing when it is.
     std::optional<Diagnostic> refusal;
+    // Whether the store names a version that is not in kTestedSchemaVersions.
+    bool untested = false;
 };
 
-// A store is read when it names 0.0.2 and conforms to it: it has data groups, the sky image they name
-// (if any) is an array, and its frequency coordinate (if any) gives a frame and units. Whether that
-// sky is typed "sky" is checked for the image by qualification. A store naming no version or another
-// version is refused with unsupported_schema_version, and one naming 0.0.2 that does not conform with
+// A store is read when its schema_version is a string that is not empty, whatever version it names, and
+// the store conforms: it has data groups, the sky image they name (if any) is an array, and its
+// frequency coordinate (if any) gives a frame and units. Whether that sky is typed "sky" is checked for
+// the image by qualification. A store with no schema_version, an empty one, or one that is not a string
+// is refused with unsupported_schema_version. A store that does not conform is refused with
 // invalid_metadata.
 SchemaVersionCheck CheckSchemaVersion(const Store& store);
+
+// The diagnostic for a store that names a version that is not in kTestedSchemaVersions.
+Diagnostic UntestedSchemaVersion(const std::string& version);
 
 }  // namespace carta::zarr::internal::xradio
 

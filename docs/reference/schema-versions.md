@@ -20,7 +20,7 @@ numbers, compared number by number, so 0.0.10 is later than 0.0.9.
 | Dataset metadata | Result | First diagnostic, error code |
 |---|---|---|
 | Declares 0.0.2 or 0.0.3 and meets the checks | Read | None |
-| Declares a later version and meets the checks | Read | An `untested_schema_version` diagnostic, last |
+| Declares a later version and meets the checks | Read | An `untested_schema_version` diagnostic, last, on the dataset and on each image |
 | Declares 0.0.2 or later but fails the checks | Refused | `invalid_metadata` diagnostic with the reason; `invalid_schema` error |
 | An image dataset that declares no version, as XRADIO 1.2.4 and earlier wrote | Refused | `unsupported_schema_version` |
 | An image dataset that declares an earlier version, an empty string, a non-string value, or a version that is not three numbers | Refused | `unsupported_schema_version` |

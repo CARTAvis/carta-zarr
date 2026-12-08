@@ -21,6 +21,7 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <variant>
@@ -410,9 +411,14 @@ void TestApertureConversion() {
 }
 
 // The cube as a later XRADIO might write it, naming a later schema version than the latest tested.
-// It opens through the public API. The dataset reports the version it names, and its last
-// diagnostic says the version is untested.
-void TestALaterSchemaVersionOpensAndIsSaidToBeUntested() {
+// It opens through the public API. The dataset reports the version it names. The last diagnostic of
+// the dataset and of its image says the version is untested. The fixture's own version is tested.
+void TestALaterSchemaVersionOpensAndIsSaidToBeUntested(const carta::zarr::ImageDescriptor& tested) {
+    for (const auto& said : tested.diagnostics) {
+        Require(said.code != carta::zarr::DiagnosticCode::untested_schema_version,
+                "an image of the tested schema version was said to be untested");
+    }
+
     const auto copy = std::filesystem::temp_directory_path() / ("carta-zarr-later-schema-" + std::to_string(getpid()));
     std::filesystem::remove_all(copy);
     std::filesystem::copy(kFixture, copy, std::filesystem::copy_options::recursive);
@@ -431,6 +437,10 @@ void TestALaterSchemaVersionOpensAndIsSaidToBeUntested() {
     const auto context = carta::zarr::Context::Create();
     Require(static_cast<bool>(context), "Context::Create failed");
     const auto dataset = carta::zarr::Dataset::Open(context.value(), copy.string());
+    std::optional<carta::zarr::Result<carta::zarr::Image>> image;
+    if (dataset) {
+        image = dataset.value().OpenImage("SKY");
+    }
     std::filesystem::remove_all(copy);
     Require(static_cast<bool>(dataset), "a store naming a later schema version did not open");
     const auto& descriptor = dataset.value().descriptor();
@@ -438,6 +448,10 @@ void TestALaterSchemaVersionOpensAndIsSaidToBeUntested() {
     Require(!descriptor.diagnostics.empty() &&
                 descriptor.diagnostics.back().code == carta::zarr::DiagnosticCode::untested_schema_version,
             "the dataset's last diagnostic did not say its schema version is untested");
+    Require(image && *image, "the image of a store naming a later schema version did not open");
+    const auto& image_said = image->value().descriptor().diagnostics;
+    Require(!image_said.empty() && image_said.back().code == carta::zarr::DiagnosticCode::untested_schema_version,
+            "the image's last diagnostic did not say its schema version is untested");
 }
 
 }  // namespace
@@ -461,7 +475,7 @@ int main() {
         TestKeywordsConversion();
         TestOpticalConversion();
         TestApertureConversion();
-        TestALaterSchemaVersionOpensAndIsSaidToBeUntested();
+        TestALaterSchemaVersionOpensAndIsSaidToBeUntested(sky);
 
         std::cout << "carta-zarr XRADIO conformance tests passed\n";
         return 0;

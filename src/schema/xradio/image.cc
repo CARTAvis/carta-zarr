@@ -478,7 +478,8 @@ Result<DescribedImage> DescribeImageFrom(const Store& store, std::string_view im
     if (auto qualified = RequireQualified(store, image_id); !qualified) {
         return qualified.error();
     }
-    if (const auto checked = CheckSchemaVersion(store); checked.refusal) {
+    const auto checked = CheckSchemaVersion(store);
+    if (checked.refusal) {
         const auto& refusal = *checked.refusal;
         const auto code = refusal.code == DiagnosticCode::unsupported_schema_version
                             ? ErrorCode::unsupported_schema_version
@@ -550,6 +551,10 @@ Result<DescribedImage> DescribeImageFrom(const Store& store, std::string_view im
         flag_geometry = BuildChunkGeometry(descriptor, zarr_metadata::ParseStorageLayout(verified.value()));
     }
 
+    // The image says it too, because a field that a later schema renamed is read as missing here.
+    if (checked.untested) {
+        descriptor.diagnostics.push_back(UntestedSchemaVersion(checked.version));
+    }
     auto geometry = BuildChunkGeometry(descriptor, layout);
     return DescribedImage{std::move(descriptor), std::move(geometry), std::move(flag_geometry)};
 }

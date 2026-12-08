@@ -38,7 +38,9 @@ latest version this library is tested with, 0.0.3. A store that names a later on
 and the probe adds `DiagnosticCode::untested_schema_version` last:
 
 - When the store opens, the diagnostic reaches `DatasetDescriptor::diagnostics`. `Dataset::Open` does
-  not return it.
+  not return it. Each image that opens has it last in `ImageDescriptor::diagnostics` too, because a
+  renamed field is read as missing in that image's description. A consumer that reports only an
+  image's diagnostics, as carta-backend does, then reports it as well.
 - When the store is refused, its first diagnostic is still the reason, so the error code is too. The
   reason's message adds that the version is later than the tested one. When no image is recognized and
   nothing else is said, the reason is an `invalid_metadata` diagnostic saying so.

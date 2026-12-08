@@ -40,8 +40,8 @@ the pixels remain readable. `DiagnosticCodeName` provides the diagnostic's name.
 The probe's diagnostics can also explain `kind == invalid`, even though the
 probe call itself succeeded. An `unsupported_schema_version` diagnostic means
 the dataset declares no XRADIO image schema version, as XRADIO 1.2.4 and
-earlier wrote, or one this library does not read; write it again with XRADIO
-1.2.5 or later. A store that lacks the fields the schema requires is refused
+earlier wrote, or its `schema_version` is empty or not a string; write it again
+with XRADIO 1.2.5 or later. A store that lacks the fields the schema requires is refused
 with an `invalid_metadata` diagnostic, and `Dataset::Open` with
 `invalid_schema`; the message names the missing field. An
 `untested_schema_version` diagnostic means the dataset declares a version this

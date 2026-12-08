@@ -17,8 +17,7 @@ polarization, l and m (0 for the whole axis), `--compute_mask`, `--compressor` a
 file or a Zarr appears under its own name only once it is complete, and a Zarr only once `verify.py`
 has found it to be the layout it is named after, holding the FITS file's pixels (the report is left
 beside it as `NAME.verify.txt`). It asks carta-zarr, through `carta-zarr-bench`, as carta-backend
-would read the Zarr: that it opens with the FITS cube's shape, names XRADIO image schema 0.0.2, is in
-the chunks (and shards) asked for, with a flag carta-zarr applies or none, and that every pixel it
+would read the Zarr: that it opens with the FITS cube's shape, is in the chunks (and shards) asked for, with a flag carta-zarr applies or none, and that every pixel it
 decodes is the FITS cube's bit for bit, NaN exactly where the FITS cube is once the flag is applied. What the coordinates, unit and
 beams mean is not compared: the set is for measuring reads, and whether carta-zarr reads metadata
 right is for its own tests to say.

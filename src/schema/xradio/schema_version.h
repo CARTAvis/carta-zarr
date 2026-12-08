@@ -20,8 +20,8 @@
 
 namespace carta::zarr::internal::xradio {
 
-// The versions this library is tested with. Any other version is read as the latest of them, with an
-// untested_schema_version diagnostic.
+// The versions this library is tested with, earliest first. Any other version is read as the last of
+// them, with an untested_schema_version diagnostic.
 inline constexpr std::array<std::string_view, 2> kTestedSchemaVersions{"0.0.2", "0.0.3"};
 inline constexpr std::string_view kLatestTestedSchemaVersion = kTestedSchemaVersions.back();
 

@@ -40,9 +40,9 @@ coordinate validation applies after them.
 
 For a refused image dataset, `ProbeSchema` returns `kind == invalid` with the
 reason as its first diagnostic, and `Dataset::Open` returns an error with the
-code above. `unsupported_schema_version` means a different build, or a store
-written again with XRADIO 1.2.5 or later, may open it; `invalid_schema` means
-the store is malformed. A non-image Zarr dataset is a non-match whether or not
+code above. `unsupported_schema_version` means the store names no version, or
+its `schema_version` is empty or not a string; write it again with XRADIO 1.2.5
+or later. `invalid_schema` means the store is malformed. A non-image Zarr dataset is a non-match whether or not
 it has a root `schema_version`.
 
 `SchemaProbeResult::schema_version` reports what the store declares, and is

@@ -343,9 +343,9 @@ Result<SchemaInspection> InspectImages(const Store& store) {
     ProbeReport report(store, "image dataset");
 
     const auto& root_attributes = store.RootAttributes();
-    // A store that is not read is still enumerated, to tell an image dataset (refused for the version
-    // it names) from Zarr of something else that names a version or none, as XRADIO's measurement sets
-    // do.
+    // A store that is not read is still enumerated, to tell an image dataset (refused for a missing or
+    // malformed version, or for failing the version checks) from Zarr of something else that names a
+    // version or none, as XRADIO's measurement sets do.
     auto checked = CheckSchemaVersion(store);
     auto found = DiscoverImages(store);
     if (!found) {
@@ -391,8 +391,9 @@ Result<SchemaInspection> InspectImages(const Store& store) {
     };
 
     if (checked.refusal) {
-        // Refused for its version before anything else wrong with it, which would be judged by rules
-        // the store may not follow. Something that is not an image dataset is not refused at all.
+        // Refused for its version, or for failing the version checks, before anything else wrong with it.
+        // Anything else would be judged by rules the store may not follow. Something that is not an image dataset is
+        // not refused at all.
         if (!image_dataset) {
             report.SetDiagnostics(discovery.diagnostics);
             return finish(SchemaMatchKind::no_match);

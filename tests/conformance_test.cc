@@ -410,10 +410,10 @@ void TestApertureConversion() {
     Require(beams && beams.value().empty(), "an aperture-plane image reported beams");
 }
 
-// The cube as a later XRADIO might write it, naming a schema version this library is not tested with.
+// The cube as another XRADIO might write it, naming a schema version this library is not tested with.
 // It opens through the public API. The dataset reports the version it names. The last diagnostic of
 // the dataset and of its image says the version is untested. The fixture's own version is tested.
-void TestALaterSchemaVersionOpensAndIsSaidToBeUntested(const carta::zarr::ImageDescriptor& tested) {
+void TestAnUntestedSchemaVersionOpensAndIsSaidToBeUntested(const carta::zarr::ImageDescriptor& tested) {
     for (const auto& said : tested.diagnostics) {
         Require(said.code != carta::zarr::DiagnosticCode::untested_schema_version,
                 "an image of the tested schema version was said to be untested");
@@ -475,7 +475,7 @@ int main() {
         TestKeywordsConversion();
         TestOpticalConversion();
         TestApertureConversion();
-        TestALaterSchemaVersionOpensAndIsSaidToBeUntested(sky);
+        TestAnUntestedSchemaVersionOpensAndIsSaidToBeUntested(sky);
 
         std::cout << "carta-zarr XRADIO conformance tests passed\n";
         return 0;

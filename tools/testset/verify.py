@@ -19,9 +19,8 @@
 
 A comparison between FITS and Zarr is only a comparison of the formats if both hold the same pixels,
 in the layout the comparison is named after. So this asks carta-zarr, through carta-zarr-bench, as
-carta-backend would read it: that the dataset opens, as SKY, with the FITS cube's shape; that it names
-an XRADIO image schema version, as carta-zarr requires; that it is in the chunks (and shards) asked
-for; that it carries a flag carta-zarr applies, or none, as --flag says; and that every pixel, as
+carta-backend would read it: that the dataset opens, as SKY, with the FITS cube's shape; that it is in
+the chunks (and shards) asked for; that it carries a flag carta-zarr applies, or none, as --flag says; and that every pixel, as
 carta-zarr decodes it, is the FITS cube's bit for bit -- with the flag applied, NaN exactly where the
 FITS cube is.
 
@@ -90,8 +89,6 @@ def main() -> int:
           bool(report.get("ok")) and image.get("id") == "SKY" and report.get("default_image_id") == "SKY")
     if failures:
         return finish()
-    version = str(report.get("schema", {}).get("version") or "")
-    check(f"names an XRADIO image schema version ({version or 'none named'})", bool(version))
     axes = {axis["name"]: axis for axis in image["axes"]}
 
     with fits.open(args.fits, memmap=True) as hdul:

@@ -45,7 +45,7 @@ cmake --install build --prefix "$HOME/.local"
 ```
 
 ```cmake
-find_package(CartaZarr 0.4 CONFIG REQUIRED)  # before 1.0, finds 0.4.x and nothing else
+find_package(CartaZarr 0.5 CONFIG REQUIRED)  # before 1.0, finds 0.5.x and nothing else
 target_link_libraries(your_target PRIVATE CARTA::zarr)
 ```
 

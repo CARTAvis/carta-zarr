@@ -79,7 +79,7 @@ the aperture plane, like CARTA's `UVamp.image`. XRADIO writes it as `APERTURE` o
 wavelengths, with `FLAG_APERTURE` that no data group names and no `coordinate_system_info`.
 
 XRADIO 1.3.1 writes them as image schema 0.0.3, the latest schema this library is tested with
-([ADR 0025](../../docs/adr/0025-every-schema-version-from-0-0-2-is-read.md)). The fixtures that
+([ADR 0025](../../docs/adr/0025-every-named-schema-version-is-read.md)). The fixtures that
 zarr-python writes stay 0.0.2, so both versions are tested.
 
 ```sh

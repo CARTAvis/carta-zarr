@@ -28,7 +28,7 @@ Read 20 pixels from SKY; 13 are finite
 ```
 
 To read your own XRADIO dataset, pass its path instead of the fixture. It must
-be XRADIO image schema 0.0.2 or later, which XRADIO 1.2.5 and later write; an
+name its XRADIO image schema version, as XRADIO 1.2.5 and later write; an
 older store is refused with `unsupported_schema_version`. The [dataset guide](guides/datasets.md)
 explains how to produce one.
 

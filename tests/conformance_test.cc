@@ -410,7 +410,7 @@ void TestApertureConversion() {
     Require(beams && beams.value().empty(), "an aperture-plane image reported beams");
 }
 
-// The cube as a later XRADIO might write it, naming a later schema version than the latest tested.
+// The cube as a later XRADIO might write it, naming a schema version this library is not tested with.
 // It opens through the public API. The dataset reports the version it names. The last diagnostic of
 // the dataset and of its image says the version is untested. The fixture's own version is tested.
 void TestALaterSchemaVersionOpensAndIsSaidToBeUntested(const carta::zarr::ImageDescriptor& tested) {
@@ -442,13 +442,13 @@ void TestALaterSchemaVersionOpensAndIsSaidToBeUntested(const carta::zarr::ImageD
         image = dataset.value().OpenImage("SKY");
     }
     std::filesystem::remove_all(copy);
-    Require(static_cast<bool>(dataset), "a store naming a later schema version did not open");
+    Require(static_cast<bool>(dataset), "a store naming an untested schema version did not open");
     const auto& descriptor = dataset.value().descriptor();
-    Require(descriptor.schema_version == "0.0.99", "the dataset did not report the later version its store names");
+    Require(descriptor.schema_version == "0.0.99", "the dataset did not report the version its store names");
     Require(!descriptor.diagnostics.empty() &&
                 descriptor.diagnostics.back().code == carta::zarr::DiagnosticCode::untested_schema_version,
             "the dataset's last diagnostic did not say its schema version is untested");
-    Require(image && *image, "the image of a store naming a later schema version did not open");
+    Require(image && *image, "the image of a store naming an untested schema version did not open");
     const auto& image_said = image->value().descriptor().diagnostics;
     Require(!image_said.empty() && image_said.back().code == carta::zarr::DiagnosticCode::untested_schema_version,
             "the image's last diagnostic did not say its schema version is untested");

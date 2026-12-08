@@ -21,7 +21,7 @@ learn how [datasets and images](concepts.md) relate.
 
 | Area | Current support |
 |---|---|
-| Schema | XRADIO image schema 0.0.2 and later, as XRADIO 1.2.5 and later write it |
+| Schema | XRADIO image schema 0.0.2 and 0.0.3, as XRADIO 1.2.5 and later write it; another version is read with an `untested_schema_version` diagnostic |
 | Storage | Local filesystem Zarr v3 groups, including consolidated metadata |
 | Images | Real-valued variables with time, frequency, polarization, and either direction-cosine (`l`, `m`) or aperture-plane (`u`, `v`) axes |
 | Output | Pixels converted to float32; reductions accumulated in double |

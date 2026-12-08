@@ -75,9 +75,9 @@ flowchart TB
   values are read.
 - **Schema profile** decides what constitutes an image, maps axes by role and
   describes flags, coordinates and observation information. It reads XRADIO
-  image schema 0.0.2 and later. It refuses an image dataset that declares no
-  version or an earlier one, or that lacks the fields the schema requires,
-  with a diagnostic saying why.
+  image schema whatever version a dataset declares, and is tested with 0.0.2
+  and 0.0.3. It refuses an image dataset that declares no version, or that
+  lacks the fields the schema requires, with a diagnostic saying why.
 - **Piece planner** cuts requests into pieces constrained by the read budget.
   **Pass** traverses chunks for reductions, with occupancy restricting work to
   chunks actually touched by the selected regions.

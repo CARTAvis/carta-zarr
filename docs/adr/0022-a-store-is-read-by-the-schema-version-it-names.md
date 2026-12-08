@@ -1,7 +1,7 @@
 # A store is read by the schema version it names
 
 *Its refusal of an unknown version is superseded by
-[ADR 0025](0025-every-schema-version-from-0-0-2-is-read.md): every version from 0.0.2 is read.*
+[ADR 0025](0025-every-named-schema-version-is-read.md): every version a store names is read.*
 
 *Its two rows are superseded by [ADR 0023](0023-only-xradio-image-schema-0-0-2-is-read.md): only
 schema 0.0.2 is read, and a store naming no version is refused. Its checks and what the schema is held

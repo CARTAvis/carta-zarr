@@ -79,8 +79,8 @@ _Avoid_: schema, format, flavor
 **Schema version**:
 The version of XRADIO's image schema a store names in its root's `schema_version`: `0.0.2` from
 XRADIO 1.2.5, and `0.0.3` from XRADIO 1.3.1. A store naming none was written by XRADIO 1.2.4 or
-earlier. Every version from 0.0.2 is read. A later version than the latest tested is read with an
-`untested_schema_version` diagnostic (ADR 0025).
+earlier. Every version a store names is read, and a store naming none is refused. A version other
+than 0.0.2 and 0.0.3, the tested ones, is read with an `untested_schema_version` diagnostic (ADR 0025).
 _Avoid_: XRADIO version, format version
 
 **Probe**:

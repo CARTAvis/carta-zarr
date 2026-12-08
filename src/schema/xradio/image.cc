@@ -369,7 +369,7 @@ Result<SchemaInspection> InspectImages(const Store& store) {
     // What was found goes back with what was decided from it, whichever way the decision went.
     const auto finish = [&](SchemaMatchKind kind) -> Result<SchemaInspection> {
         // The untested diagnostic is added last, so the first diagnostic is still the reason for a
-        // refusal. That reason also says the version is later, because it may be why the store is refused.
+        // refusal. That reason also says the version is untested, because it may be why the store is refused.
         if (checked.untested && image_dataset) {
             auto said = report.diagnostics();
             if (kind != SchemaMatchKind::match) {
@@ -377,8 +377,8 @@ Result<SchemaInspection> InspectImages(const Store& store) {
                     said.push_back(Diagnostic{DiagnosticCode::invalid_metadata,
                                               "No variable in the store is an image this library recognizes", ""});
                 }
-                said.front().message += ". The store's schema version, " + checked.version + ", is later than " +
-                                        std::string(kTestedSchemaVersion) + ", the latest this library is tested with";
+                said.front().message +=
+                    ". The store's schema version, " + checked.version + ", is not one this library is tested with";
             }
             said.push_back(UntestedSchemaVersion(checked.version));
             report.SetDiagnostics(std::move(said));
@@ -551,7 +551,8 @@ Result<DescribedImage> DescribeImageFrom(const Store& store, std::string_view im
         flag_geometry = BuildChunkGeometry(descriptor, zarr_metadata::ParseStorageLayout(verified.value()));
     }
 
-    // The image says it too, because a field that a later schema renamed is read as missing here.
+    // The image says it too, because a field that an untested schema names differently is read as
+    // missing here.
     if (checked.untested) {
         descriptor.diagnostics.push_back(UntestedSchemaVersion(checked.version));
     }

@@ -4,7 +4,7 @@ Three version numbers describe different things:
 
 | Version | Meaning |
 |---|---|
-| carta-zarr 0.4.0 | The C++ library and its API/ABI |
+| carta-zarr 0.5.0 | The C++ library and its API/ABI |
 | XRADIO 1.3.1 | The Python package used to write the current conformance fixtures |
 | Image schema 0.0.3 | The layout declared in the dataset's root `schema_version` attribute, and the latest one tested |
 
